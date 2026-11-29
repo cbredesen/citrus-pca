@@ -49,6 +49,7 @@ cp bin/.env.example bin/.env
 
 - Site URL: flc.pca.org
 - Platform: WordPress (self-hosted)
+- Production PHP: 8.4 (8.4.28 as of 2026-11). Plugins declare `Requires PHP: 8.4`, `composer.json` pins `config.platform.php` to the production version, and Local sites should run the same 8.4.x.
 - Avoid direct database edits; prefer wp-cli or WordPress APIs
 - See `plugins/CLAUDE.md` for plugin build/deploy commands and WordPress plugin conventions
 

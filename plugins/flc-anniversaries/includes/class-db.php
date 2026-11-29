@@ -7,12 +7,13 @@
 interface FLC_Anniversaries_DB_Interface {
 
 	/**
-	 * Replaces the entire table contents with the given members.
+	 * Replaces the entire table contents with the given members, atomically:
+	 * if any write fails, the previous contents are left in place.
 	 *
 	 * @param list<array{first_name: string, last_initial: string, anniversary_date: string}> $members
-	 * @return int Number of rows inserted.
+	 * @return bool True if every member was stored; false if nothing changed.
 	 */
-	public function replace_all( array $members ): int;
+	public function replace_all( array $members ): bool;
 
 	/**
 	 * @return list<array{first_name: string, last_initial: string, anniversary_date: string}>
@@ -79,14 +80,17 @@ class FLC_Anniversaries_DB implements FLC_Anniversaries_DB_Interface {
 		update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
 	}
 
-	public function replace_all( array $members ): int {
+	public function replace_all( array $members ): bool {
 		global $wpdb;
 		$table = self::table_name();
 
 		$wpdb->query( 'START TRANSACTION' );
-		$wpdb->query( "DELETE FROM $table" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 
-		$inserted = 0;
+		if ( false === $wpdb->query( "DELETE FROM $table" ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( 'ROLLBACK' );
+			return false;
+		}
+
 		foreach ( $members as $member ) {
 			$result = $wpdb->insert(
 				$table,
@@ -97,14 +101,13 @@ class FLC_Anniversaries_DB implements FLC_Anniversaries_DB_Interface {
 				],
 				[ '%s', '%s', '%s' ]
 			);
-			if ( $result !== false ) {
-				++$inserted;
+			if ( false === $result ) {
+				$wpdb->query( 'ROLLBACK' );
+				return false;
 			}
 		}
 
-		$wpdb->query( 'COMMIT' );
-
-		return $inserted;
+		return false !== $wpdb->query( 'COMMIT' );
 	}
 
 	public function get_by_month( int $month ): array {

@@ -10,16 +10,17 @@ class FLC_Anniversaries_Block_Renderer {
 	public static function render( array $attributes = array() ): string {
 		$show_all = ! empty( $attributes['showAllAnniversaries'] );
 
-		$month = isset( $_GET['flc_month'] ) ? (int) $_GET['flc_month'] : (int) date( 'n' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$year  = isset( $_GET['flc_year'] )  ? (int) $_GET['flc_year']  : (int) date( 'Y' );  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// Default to the current month in the site's configured timezone, not the server's.
+		$month = isset( $_GET['flc_month'] ) ? (int) $_GET['flc_month'] : (int) wp_date( 'n' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$year  = isset( $_GET['flc_year'] ) ? (int) $_GET['flc_year'] : (int) wp_date( 'Y' );   // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		$month = max( 1, min( 12, $month ) );
 		$year  = max( 1900, min( 2200, $year ) );
 
-		$current        = new DateTime( "$year-$month-01" );
-		$prev           = ( clone $current )->modify( '-1 month' );
-		$next           = ( clone $current )->modify( '+1 month' );
-		$month_label    = $current->format( 'F Y' );
+		$current     = new DateTime( sprintf( '%04d-%02d-01', $year, $month ) );
+		$prev        = ( clone $current )->modify( '-1 month' );
+		$next        = ( clone $current )->modify( '+1 month' );
+		$month_label = $current->format( 'F Y' );
 
 		$prev_url = add_query_arg( [ 'flc_month' => $prev->format( 'n' ), 'flc_year' => $prev->format( 'Y' ) ] );
 		$next_url = add_query_arg( [ 'flc_month' => $next->format( 'n' ), 'flc_year' => $next->format( 'Y' ) ] );
@@ -34,11 +35,14 @@ class FLC_Anniversaries_Block_Renderer {
 		$milestones = self::load_milestones( $month, $year, $show_all );
 
 		if ( empty( $milestones ) ) {
-			$empty_message = $show_all ? 'No anniversaries this month.' : 'No milestone anniversaries this month.';
+			$empty_message = $show_all
+				? __( 'No anniversaries this month.', 'flc-anniversaries' )
+				: __( 'No milestone anniversaries this month.', 'flc-anniversaries' );
 			$html .= '<p class="flc-anniversaries-none">' . esc_html( $empty_message ) . '</p>';
 		} else {
 			foreach ( $milestones as $years => $names ) {
-				$label = esc_html( $years ) . ' Year' . ( $years !== 1 ? 's' : '' );
+				/* translators: %d: years of membership */
+				$label = esc_html( sprintf( _n( '%d Year', '%d Years', $years, 'flc-anniversaries' ), $years ) );
 				$html .= '<section class="flc-anniversary-group">';
 				$html .= '<h2 class="flc-anniversary-heading">' . $label . '</h2>';
 				$html .= '<ul class="flc-anniversary-names">';

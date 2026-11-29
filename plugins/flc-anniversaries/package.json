@@ -1,16 +1,26 @@
 {
   "name": "flc-anniversaries",
-  "version": "1.2.0",
+  "version": "2.0.1",
   "description": "WordPress plugin to display club member anniversaries for the current month.",
   "scripts": {
     "build": "wp-scripts build",
     "start": "wp-scripts start",
     "lint:js": "wp-scripts lint-js",
     "lint:css": "wp-scripts lint-style",
+    "test": "vendor/bin/phpunit",
     "packages-update": "wp-scripts packages-update",
-    "plugin:zip": "npm run build && cd .. && zip -r flc-anniversaries.zip flc-anniversaries -x 'flc-anniversaries/node_modules/*' -x 'flc-anniversaries/src/*' -x 'flc-anniversaries/.git/*' -x 'flc-anniversaries/.claude/*' -x 'flc-anniversaries/CLAUDE.md' -x 'flc-anniversaries/.gitignore' -x 'flc-anniversaries/package*.json' -x 'flc-anniversaries/vendor/*' -x 'flc-anniversaries/tests/*' -x 'flc-anniversaries/data/*' -x 'flc-anniversaries/composer.json' -x 'flc-anniversaries/composer.lock' -x 'flc-anniversaries/phpunit.xml' -x 'flc-anniversaries/.phpunit.result.cache'"
+    "plugin:zip": "npm run build && cd .. && rm -f flc-anniversaries.zip && zip -r flc-anniversaries.zip flc-anniversaries -x 'flc-anniversaries/node_modules/*' -x 'flc-anniversaries/src/*' -x 'flc-anniversaries/tests/*' -x 'flc-anniversaries/data/*' -x 'flc-anniversaries/vendor/*' -x 'flc-anniversaries/.git/*' -x 'flc-anniversaries/.claude/*' -x 'flc-anniversaries/.phpunit.cache/*' -x 'flc-anniversaries/CLAUDE.md' -x 'flc-anniversaries/.gitignore' -x 'flc-anniversaries/package*.json' -x 'flc-anniversaries/composer.json' -x 'flc-anniversaries/composer.lock' -x 'flc-anniversaries/phpunit.xml' -x 'flc-anniversaries/.phpunit.result.cache' -x 'flc-anniversaries/eslint.config.cjs' -x '*/.DS_Store'"
   },
   "devDependencies": {
-    "@wordpress/scripts": "^30.0.0"
+    "@wordpress/scripts": "^37.2.0"
+  },
+  "overrides": {
+    "serialize-javascript": "^7.1.4",
+    "js-yaml@>=5": "^5.5.0",
+    "smol-toml": "^1.9.1",
+    "katex": "^0.19.1",
+    "markdownlint-cli": {
+      "minimatch": "^11.0.9"
+    }
   }
 }

@@ -3,18 +3,19 @@
  * Plugin Name:       FLC Anniversaries
  * Plugin URI:        https://github.com/cbredesen/flc-anniversaries
  * Description:       Displays club member anniversaries for the current month, ingested from a monthly PCA National roster upload. Use the Anniversaries block or shortcode [flc_anniversaries].
- * Version:           2.0.0
+ * Version:           2.0.1
  * Requires at least: 6.3
- * Requires PHP:      8.0
+ * Requires PHP:      8.4
  * Author:            cbredesen
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       flc-anniversaries
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
+defined( 'ABSPATH' ) || exit;
+
+// Keep in sync with the header above, src/block.json, and package.json.
+const FLC_ANNIVERSARIES_VERSION = '2.0.1';
 
 require_once __DIR__ . '/includes/class-db.php';
 require_once __DIR__ . '/includes/class-report-parser.php';
@@ -34,7 +35,7 @@ add_action( 'init', function () {
 		'flc-anniversaries-frontend',
 		plugins_url( 'build/style-index.css', __FILE__ ),
 		array(),
-		'2.0.0'
+		FLC_ANNIVERSARIES_VERSION
 	);
 
 	register_block_type(

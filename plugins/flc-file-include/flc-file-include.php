@@ -3,9 +3,9 @@
  * Plugin Name:       FLC File Include
  * Plugin URI:        https://github.com/cbredesen/flc-file-include
  * Description:       Gutenberg block to include an HTML file from a configured server-side directory.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.3
- * Requires PHP:      8.0
+ * Requires PHP:      8.4
  * Author:            cbredesen
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -14,23 +14,40 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// Keep in sync with the header above, src/block.json, and package.json.
+const FLC_FILE_INCLUDE_VERSION = '1.1.1';
+
 require_once __DIR__ . '/includes/class-file-scanner.php';
 require_once __DIR__ . '/includes/class-block-renderer.php';
 require_once __DIR__ . '/includes/class-settings-page.php';
 
 /**
+ * Returns the configured directory, relative to the WordPress installation
+ * root (ABSPATH). Falls back to the default if the stored value is empty or
+ * contains "..": the settings page rejects such values, but the option can
+ * also be changed directly (wp-cli, DB edits, migrations), so it is
+ * re-validated on every read.
+ *
+ * @return string Relative path, no leading slash.
+ */
+function flc_file_include_get_relative_directory(): string {
+	$relative = (string) get_option( FLC_File_Include_Settings_Page::OPTION_KEY, FLC_File_Include_Settings_Page::DEFAULT_DIRECTORY );
+	$relative = ltrim( str_replace( '\\', '/', $relative ), '/' );
+
+	if ( '' === $relative || str_contains( $relative, '..' ) ) {
+		return FLC_File_Include_Settings_Page::DEFAULT_DIRECTORY;
+	}
+
+	return $relative;
+}
+
+/**
  * Resolves the configured relative directory path to an absolute server path.
- * The stored value is relative to the WordPress installation root (ABSPATH).
  *
  * @return string Absolute path, no trailing slash.
  */
 function flc_file_include_get_directory(): string {
-	$relative = get_option( 'flc_file_include_directory', FLC_File_Include_Settings_Page::DEFAULT_DIRECTORY );
-	if ( empty( $relative ) ) {
-		$relative = FLC_File_Include_Settings_Page::DEFAULT_DIRECTORY;
-	}
-	$relative = ltrim( str_replace( '\\', '/', $relative ), '/' );
-	return rtrim( ABSPATH, '/\\' ) . '/' . $relative;
+	return rtrim( ABSPATH, '/\\' ) . '/' . rtrim( flc_file_include_get_relative_directory(), '/' );
 }
 
 /**
@@ -42,7 +59,7 @@ add_action( 'init', function () {
 		'flc-file-include-frontend',
 		plugins_url( 'assets/frontend.css', __FILE__ ),
 		array(),
-		'1.1.0'
+		FLC_FILE_INCLUDE_VERSION
 	);
 
 	register_block_type(

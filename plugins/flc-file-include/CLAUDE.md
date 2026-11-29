@@ -8,58 +8,41 @@ A WordPress plugin providing a Gutenberg block that includes an HTML file from a
 - **Latest**: auto-selects the newest file in the configured directory
 - **File selector**: lets the editor pick a specific file from the configured directory
 
-The plugin strips `<html>`, `<head>`, and `<body>` wrapper tags, injecting only the inner body content.
+The plugin strips `<html>`, `<head>`, and `<body>` wrapper tags and injects only the sanitized inner body content.
 
-## Expected Plugin Structure
+## Plugin Structure
 
 ```
-wp-file-include/
-├── wp-file-include.php         # Main plugin file (register plugin, block, REST endpoints)
-├── src/
-│   ├── block.json              # Block metadata (name, attributes, supports)
-│   ├── edit.js                 # Block editor component (React/Gutenberg)
-│   ├── save.js                 # Save (dynamic block — returns null)
-│   └── index.js                # Block registration entry point
+flc-file-include/
+├── flc-file-include.php          # Main plugin file: version constant, directory getters, block + REST registration
+├── uninstall.php                 # Deletes the directory option on plugin deletion
+├── src/                          # Block editor source (block.json, edit.js, save.js, index.js) -> build/
+├── assets/frontend.css           # Scoped front-end styles for included content
 ├── includes/
-│   ├── class-file-scanner.php  # Scans configured directory, returns file list
-│   └── class-block-renderer.php # Server-side render_callback: reads file, strips HTML wrapper
-├── build/                      # Compiled JS/CSS (generated, not committed)
-├── package.json
-└── composer.json (optional)
+│   ├── class-file-scanner.php    # Lists .html/.htm files in the directory, newest first; REST callback
+│   ├── class-block-renderer.php  # render_callback: resolves path, extracts body, sanitizes
+│   └── class-settings-page.php   # Settings > File Include
+├── tests/                        # PHPUnit tests; fixtures/ holds sample HTML (never deployed)
+└── build/                        # Compiled JS (generated, not committed)
 ```
 
 ## Architecture
 
-**Dynamic block pattern**: `save.js` returns `null`; all rendering is server-side via `render_callback` in PHP. This is necessary because file content is read at render time, not at save time.
+**Dynamic block pattern**: `save.js` returns `null`; all rendering is server-side via `render_callback` in PHP, because file content is read at render time.
 
-**REST API**: A custom REST endpoint (`/wp/v2/wp-file-include/files`) returns the directory listing so the editor can populate the file selector dropdown.
+**REST API**: `GET /wp-json/flc-file-include/v1/files` (requires `edit_posts`) returns the directory listing for the editor's file dropdown.
 
-**Directory configuration**: Stored as a WordPress option (e.g., `wp_file_include_directory`), configurable via the block's Inspector Controls or a Settings page.
+**Directory configuration**: `flc_file_include_directory` option, relative to `ABSPATH`, set at Settings > File Include. `flc_file_include_get_relative_directory()` re-validates it on every read (empty or `..` falls back to the default), since the option can be changed outside the settings page.
 
-**HTML stripping**: Use PHP DOMDocument or regex to extract content between `<body>` tags before injecting into the page. Fall back to the full file content if no `<body>` tag is found.
+**Security model** — included files are treated as untrusted:
+- `resolve_file_path()` strips directory components, requires an `.html`/`.htm` extension (on both the requested name and the resolved real path), and requires the `realpath()` to be inside the configured directory (blocks traversal and symlink escapes).
+- `strip_unsafe_markup()` (DOMDocument) removes `<style>`, `<script>`, `<iframe>`, `<svg>`, etc. *with their contents*, plus all `style` and `on*` attributes; the result then goes through `wp_kses_post()`, which allowlists tags/attributes and strips `javascript:` URLs.
+- Keep the WordPress-free helpers (`resolve_file_path`, `extract_body`, `strip_unsafe_markup`, `FLC_File_Include_File_Scanner`) free of WP calls other than `wp_basename()` (stubbed in `tests/bootstrap.php`) so they stay unit-testable.
 
-## Build Commands
+## Versioning
 
-This plugin uses `@wordpress/scripts` for the JS build toolchain.
+Bump the version in all of: plugin header, `FLC_FILE_INCLUDE_VERSION`, `src/block.json`, `package.json` (and the top of `package-lock.json`).
 
-```bash
-npm install       # Install dependencies
-npm run build     # Production build -> build/
-npm run start     # Watch mode for development
-npm run lint:js   # ESLint
-npm run lint:css  # Stylelint
-```
+## Commands
 
-## WordPress Development Setup
-
-- Requires a local WordPress install (e.g., LocalWP, wp-env, MAMP)
-- Symlink or place this directory in `wp-content/plugins/wp-file-include/`
-- Activate the plugin from WP Admin -> Plugins
-- Use `@wordpress/env` for a self-contained dev environment: `npx wp-env start`
-
-## Key WordPress APIs Used
-
-- `register_block_type()` with `render_callback` for server-side rendering
-- `register_rest_route()` for the file-listing endpoint
-- `get_option()` / `update_option()` for directory config
-- Automatic asset enqueueing via `block.json` `editorScript` field
+See `plugins/CLAUDE.md`. Tests: `composer install && npm test` (or `vendor/bin/phpunit`).

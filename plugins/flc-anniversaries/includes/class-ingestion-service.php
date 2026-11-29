@@ -48,7 +48,11 @@ class FLC_Anniversaries_Ingestion_Service {
 			return $summary;
 		}
 
-		$this->db->replace_all( $result['members'] );
+		if ( ! $this->db->replace_all( $result['members'] ) ) {
+			$summary['errors'][0] = 'Database write failed; the existing anniversary list was left unchanged.';
+			return $summary;
+		}
+
 		$summary['applied'] = true;
 
 		return $summary;

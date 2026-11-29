@@ -26,7 +26,10 @@ export default function Edit( { attributes, setAttributes } ) {
 				setLoading( false );
 			} )
 			.catch( ( err ) => {
-				setError( err.message || __( 'Could not load file list.', 'flc-file-include' ) );
+				setError(
+					err.message ||
+						__( 'Could not load file list.', 'flc-file-include' )
+				);
 				setLoading( false );
 			} );
 	}, [] );
@@ -42,7 +45,9 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	function getPlaceholderLabel() {
 		if ( mode === 'latest' ) {
-			if ( loading ) return __( 'Loading files…', 'flc-file-include' );
+			if ( loading ) {
+				return __( 'Loading files…', 'flc-file-include' );
+			}
 			if ( files.length > 0 ) {
 				return sprintf(
 					/* translators: %s: filename */
@@ -50,7 +55,10 @@ export default function Edit( { attributes, setAttributes } ) {
 					files[ 0 ].name
 				);
 			}
-			return __( 'No HTML files found in configured directory.', 'flc-file-include' );
+			return __(
+				'No HTML files found in configured directory.',
+				'flc-file-include'
+			);
 		}
 		if ( selectedFile ) {
 			return sprintf(
@@ -59,7 +67,10 @@ export default function Edit( { attributes, setAttributes } ) {
 				selectedFile
 			);
 		}
-		return __( 'Select a file in the block settings panel.', 'flc-file-include' );
+		return __(
+			'Select a file in the block settings panel.',
+			'flc-file-include'
+		);
 	}
 
 	return (
@@ -72,7 +83,10 @@ export default function Edit( { attributes, setAttributes } ) {
 						</Notice>
 					) }
 					<RadioControl
-						label={ __( 'File Selection Mode', 'flc-file-include' ) }
+						label={ __(
+							'File Selection Mode',
+							'flc-file-include'
+						) }
 						selected={ mode }
 						options={ [
 							{
@@ -80,31 +94,46 @@ export default function Edit( { attributes, setAttributes } ) {
 								value: 'latest',
 							},
 							{
-								label: __( 'Specific file', 'flc-file-include' ),
+								label: __(
+									'Specific file',
+									'flc-file-include'
+								),
 								value: 'specific',
 							},
 						] }
-						onChange={ ( value ) => setAttributes( { mode: value } ) }
+						onChange={ ( value ) =>
+							setAttributes( { mode: value } )
+						}
 					/>
-					{ mode === 'specific' && (
-						loading ? (
+					{ mode === 'specific' &&
+						( loading ? (
 							<Spinner />
 						) : (
 							<SelectControl
-								label={ __( 'Select File', 'flc-file-include' ) }
+								label={ __(
+									'Select File',
+									'flc-file-include'
+								) }
 								value={ selectedFile }
 								options={ fileOptions }
 								onChange={ ( value ) =>
 									setAttributes( { selectedFile: value } )
 								}
 							/>
-						)
-					) }
+						) ) }
 					<ToggleControl
-						label={ __( 'Show link to raw file', 'flc-file-include' ) }
-						help={ __( 'Displays a link above the content to open the original file directly.', 'flc-file-include' ) }
+						label={ __(
+							'Show link to raw file',
+							'flc-file-include'
+						) }
+						help={ __(
+							'Displays a link above the content to open the original file directly.',
+							'flc-file-include'
+						) }
 						checked={ showRawLink }
-						onChange={ ( value ) => setAttributes( { showRawLink: value } ) }
+						onChange={ ( value ) =>
+							setAttributes( { showRawLink: value } )
+						}
 					/>
 				</PanelBody>
 			</InspectorControls>

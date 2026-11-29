@@ -22,7 +22,7 @@ Pure PHP WordPress plugin — no Node.js build step for the PHP; a small `@wordp
 - **Data source:** Admin uploads the full PCA National region-report CSV (27 columns) each month via **Settings > FLC Anniversaries**. The file is parsed and discarded in the same request — never written to disk permanently.
 - **Chapter scope:** Configurable at the plugin level (not per-block) via a comma-separated list of chapter codes (default `FLC`). Rows for other chapters are skipped and reported in the upload summary, not treated as errors.
 - **Anniversary date:** Milestones are computed from `ANNIVERSARY_DATE`, not `JOIN_DATE`.
-- **Sync strategy:** Each upload is a full replace — the table is wiped and repopulated from that upload's active, in-chapter members. This is what "removes expired members while adding new members" means in practice. A parse that yields zero members never wipes the table (protects against a bad/empty upload nuking good data).
+- **Sync strategy:** Each upload is a full replace — the table is wiped and repopulated from that upload's active, in-chapter members. This is what "removes expired members while adding new members" means in practice. A parse that yields zero members never wipes the table (protects against a bad/empty upload nuking good data). The replace runs in a transaction and rolls back if any write fails, so a failed upload never leaves a partial roster.
 - **PII handling:** Only `first_name`, `last_initial`, `anniversary_date` are ever persisted. Parser error messages are line-number + reason only, never a name/email/address, so the last-ingest summary is safe to keep around indefinitely.
 - **Filter logic:** show only members where `(current_year - anniversary_year) % 5 === 0` AND `current_month === anniversary_month`.
 - **Grouping:** group results by anniversary milestone (5 years, 10 years, etc.), each in its own semantic HTML section.
@@ -40,4 +40,5 @@ Pure PHP WordPress plugin — no Node.js build step for the PHP; a small `@wordp
 - Table creation/upgrade goes through `dbDelta()`, gated on a stored `flc_anniversaries_db_version` option so it only runs when the schema actually changes.
 - Use `add_shortcode()` to register the output; avoid `the_content` filters.
 - Enqueue CSS via `wp_enqueue_style()` hooked to `wp_enqueue_scripts`.
+- All user-facing strings use `__()`/`esc_html__()` with the `flc-anniversaries` text domain.
 - `uninstall.php` drops the table and deletes plugin options on plugin deletion (not deactivation).

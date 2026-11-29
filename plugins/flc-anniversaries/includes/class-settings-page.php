@@ -3,7 +3,7 @@
  * Settings page for FLC Anniversaries.
  * Accessible at Settings > FLC Anniversaries.
  *
- * Two independent things live here:
+ * Three independent things live here:
  *  - The plugin-level list of chapter codes (from the report's CHAPTER
  *    column) this site should ingest.
  *  - The monthly roster upload, which parses the uploaded report,
@@ -42,8 +42,8 @@ class FLC_Anniversaries_Settings_Page {
 
 	public function add_menu(): void {
 		add_options_page(
-			'FLC Anniversaries Settings',
-			'FLC Anniversaries',
+			__( 'FLC Anniversaries Settings', 'flc-anniversaries' ),
+			__( 'FLC Anniversaries', 'flc-anniversaries' ),
 			'manage_options',
 			'flc-anniversaries',
 			array( $this, 'render_page' )
@@ -63,14 +63,14 @@ class FLC_Anniversaries_Settings_Page {
 
 		add_settings_section(
 			'flc_anniversaries_main',
-			'Chapter Configuration',
+			__( 'Chapter Configuration', 'flc-anniversaries' ),
 			null,
 			'flc-anniversaries'
 		);
 
 		add_settings_field(
 			self::CHAPTERS_OPTION,
-			'Included Chapters',
+			__( 'Included Chapters', 'flc-anniversaries' ),
 			array( $this, 'render_chapters_field' ),
 			'flc-anniversaries',
 			'flc_anniversaries_main'
@@ -84,7 +84,7 @@ class FLC_Anniversaries_Settings_Page {
 			add_settings_error(
 				self::CHAPTERS_OPTION,
 				'invalid_chapters',
-				'Enter at least one chapter code.'
+				__( 'Enter at least one chapter code.', 'flc-anniversaries' )
 			);
 			return get_option( self::CHAPTERS_OPTION, self::DEFAULT_CHAPTERS );
 		}
@@ -105,9 +105,12 @@ class FLC_Anniversaries_Settings_Page {
 			placeholder="<?php echo esc_attr( self::DEFAULT_CHAPTERS ); ?>"
 		/>
 		<p class="description" style="margin-top: 8px;">
-			Comma-separated chapter codes from the region report's <code>CHAPTER</code> column to include
-			(e.g. <code>FLC</code>). Rows for any other chapter present in an uploaded report are skipped
-			and counted in the upload summary below, rather than treated as an error.
+			<?php
+			echo wp_kses(
+				__( 'Comma-separated chapter codes from the region report\'s <code>CHAPTER</code> column to include (e.g. <code>FLC</code>). Rows for any other chapter present in an uploaded report are skipped and counted in the upload summary below, rather than treated as an error.', 'flc-anniversaries' ),
+				array( 'code' => array() )
+			);
+			?>
 		</p>
 		<?php
 	}
@@ -127,10 +130,23 @@ class FLC_Anniversaries_Settings_Page {
 
 		check_admin_referer( self::UPLOAD_NONCE_ACTION, self::UPLOAD_NONCE_NAME );
 
-		$tmp_name = $_FILES[ self::UPLOAD_FIELD ]['tmp_name'] ?? '';
+		$upload   = $_FILES[ self::UPLOAD_FIELD ] ?? array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- tmp_name is only checked with is_uploaded_file() and read.
+		$error    = isset( $upload['error'] ) ? (int) $upload['error'] : UPLOAD_ERR_NO_FILE;
+		$tmp_name = isset( $upload['tmp_name'] ) ? (string) $upload['tmp_name'] : '';
 
-		if ( $tmp_name === '' || ! is_uploaded_file( $tmp_name ) ) {
-			add_settings_error( self::CHAPTERS_OPTION, 'upload_failed', 'No file was uploaded, or the upload failed.' );
+		if ( UPLOAD_ERR_OK !== $error || '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
+			switch ( $error ) {
+				case UPLOAD_ERR_INI_SIZE:
+				case UPLOAD_ERR_FORM_SIZE:
+					$message = __( 'The uploaded file is larger than the server allows.', 'flc-anniversaries' );
+					break;
+				case UPLOAD_ERR_NO_FILE:
+					$message = __( 'No file was uploaded.', 'flc-anniversaries' );
+					break;
+				default:
+					$message = __( 'The upload failed. Please try again.', 'flc-anniversaries' );
+			}
+			add_settings_error( self::CHAPTERS_OPTION, 'upload_failed', $message );
 			return;
 		}
 
@@ -179,53 +195,51 @@ class FLC_Anniversaries_Settings_Page {
 
 			<?php if ( isset( $_GET['flc_cleared'] ) ) : ?>
 				<div class="notice notice-success is-dismissible">
-					<p><?php echo esc_html( sprintf( 'Cleared %d anniversary record(s).', (int) $_GET['flc_cleared'] ) ); ?></p>
+					<p><?php
+				/* translators: %d: number of records deleted */
+				echo esc_html( sprintf( __( 'Cleared %d anniversary record(s).', 'flc-anniversaries' ), (int) $_GET['flc_cleared'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				?></p>
 				</div>
 			<?php endif; ?>
 
 			<p>
-				Currently storing
-				<strong><?php echo (int) ( new FLC_Anniversaries_DB() )->count_all(); ?></strong>
-				anniversary record(s).
+				<?php
+				/* translators: %s: number of stored records */
+				printf( esc_html__( 'Currently storing %s anniversary record(s).', 'flc-anniversaries' ), '<strong>' . (int) ( new FLC_Anniversaries_DB() )->count_all() . '</strong>' );
+				?>
 			</p>
 
 			<form method="post" action="options.php">
 				<?php
 				settings_fields( 'flc_anniversaries_settings' );
 				do_settings_sections( 'flc-anniversaries' );
-				submit_button( 'Save Chapters' );
+				submit_button( __( 'Save Chapters', 'flc-anniversaries' ) );
 				?>
 			</form>
 
 			<hr />
 
-			<h2>Upload Monthly Roster Report</h2>
+			<h2><?php esc_html_e( 'Upload Monthly Roster Report', 'flc-anniversaries' ); ?></h2>
 			<p>
-				Upload the full region report CSV from PCA National. The site replaces its anniversary list
-				with the active members from the chapters configured above. The uploaded file is parsed and
-				discarded immediately &mdash; no data from it is retained beyond first name, last initial,
-				and anniversary date.
+				<?php esc_html_e( 'Upload the full region report CSV from PCA National. The site replaces its anniversary list with the active members from the chapters configured above. The uploaded file is parsed and discarded immediately — no data from it is retained beyond first name, last initial, and anniversary date.', 'flc-anniversaries' ); ?>
 			</p>
 			<form method="post" enctype="multipart/form-data">
 				<?php wp_nonce_field( self::UPLOAD_NONCE_ACTION, self::UPLOAD_NONCE_NAME ); ?>
 				<input type="file" name="<?php echo esc_attr( self::UPLOAD_FIELD ); ?>" accept=".csv" required />
-				<?php submit_button( 'Upload and Ingest' ); ?>
+				<?php submit_button( __( 'Upload and Ingest', 'flc-anniversaries' ) ); ?>
 			</form>
 
 			<?php $this->render_last_ingest_summary(); ?>
 
 			<hr />
 
-			<h2>Clear Anniversary Data</h2>
+			<h2><?php esc_html_e( 'Clear Anniversary Data', 'flc-anniversaries' ); ?></h2>
 			<p>
-				Permanently deletes every record from the anniversaries table. This does not touch the
-				roster report itself &mdash; nothing from it is ever stored &mdash; so the next upload will
-				repopulate the table as usual. Use this to reset the list without waiting for the next
-				monthly upload.
+				<?php esc_html_e( 'Permanently deletes every record from the anniversaries table. This does not touch the roster report itself — nothing from it is ever stored — so the next upload will repopulate the table as usual. Use this to reset the list without waiting for the next monthly upload.', 'flc-anniversaries' ); ?>
 			</p>
-			<form method="post" onsubmit="return confirm( 'Delete all anniversary records? This cannot be undone.' );">
+			<form method="post" onsubmit="return confirm( <?php echo esc_attr( wp_json_encode( __( 'Delete all anniversary records? This cannot be undone.', 'flc-anniversaries' ) ) ); ?> );">
 				<?php wp_nonce_field( self::CLEAR_NONCE_ACTION, self::CLEAR_NONCE_NAME ); ?>
-				<?php submit_button( 'Clear All Anniversary Data', 'secondary', 'submit', true, array( 'style' => 'color: #b32d2e; border-color: #b32d2e;' ) ); ?>
+				<?php submit_button( __( 'Clear All Anniversary Data', 'flc-anniversaries' ), 'secondary', 'submit', true, array( 'style' => 'color: #b32d2e; border-color: #b32d2e;' ) ); ?>
 			</form>
 		</div>
 		<?php
@@ -237,48 +251,64 @@ class FLC_Anniversaries_Settings_Page {
 			return;
 		}
 		?>
-		<h2>Last Upload</h2>
+		<h2><?php esc_html_e( 'Last Upload', 'flc-anniversaries' ); ?></h2>
 		<table class="widefat" style="max-width: 640px;">
 			<tbody>
 				<tr>
-					<td>Uploaded</td>
+					<td><?php esc_html_e( 'Uploaded', 'flc-anniversaries' ); ?></td>
 					<td><?php echo esc_html( wp_date( 'F j, Y g:i a', $summary['timestamp'] ) ); ?></td>
 				</tr>
 				<tr>
-					<td>Result</td>
+					<td><?php esc_html_e( 'Result', 'flc-anniversaries' ); ?></td>
 					<td>
 						<?php if ( $summary['applied'] ) : ?>
-							<span style="color: green;">&#10003; Anniversary list updated &mdash; <?php echo (int) $summary['active_count']; ?> active member(s) ingested.</span>
+							<span style="color: green;">&#10003;
+								<?php
+								/* translators: %d: number of members ingested */
+								echo esc_html( sprintf( __( 'Anniversary list updated — %d active member(s) ingested.', 'flc-anniversaries' ), (int) $summary['active_count'] ) );
+								?>
+							</span>
+						<?php elseif ( ! empty( $summary['active_count'] ) ) : ?>
+							<span style="color: red;">&#10007; <?php esc_html_e( 'The upload could not be saved — the existing anniversary list was left unchanged.', 'flc-anniversaries' ); ?></span>
 						<?php else : ?>
-							<span style="color: red;">&#10007; No active, in-chapter members were found &mdash; the existing anniversary list was left unchanged.</span>
+							<span style="color: red;">&#10007; <?php esc_html_e( 'No active, in-chapter members were found — the existing anniversary list was left unchanged.', 'flc-anniversaries' ); ?></span>
 						<?php endif; ?>
 					</td>
 				</tr>
 				<?php if ( ! empty( $summary['skipped_inactive'] ) ) : ?>
 				<tr>
-					<td>Skipped (inactive)</td>
-					<td><?php echo (int) $summary['skipped_inactive']; ?> row(s) had a non-Active status.</td>
+					<td><?php esc_html_e( 'Skipped (inactive)', 'flc-anniversaries' ); ?></td>
+					<td>
+						<?php
+						/* translators: %d: number of rows */
+						echo esc_html( sprintf( __( '%d row(s) had a non-Active status.', 'flc-anniversaries' ), (int) $summary['skipped_inactive'] ) );
+						?>
+					</td>
 				</tr>
 				<?php endif; ?>
 				<?php if ( ! empty( $summary['skipped_chapters'] ) ) : ?>
 				<tr>
-					<td>Skipped (other chapters)</td>
+					<td><?php esc_html_e( 'Skipped (other chapters)', 'flc-anniversaries' ); ?></td>
 					<td>
 						<?php
 						$parts = array();
 						foreach ( $summary['skipped_chapters'] as $chapter => $count ) {
 							$parts[] = esc_html( $chapter ) . ' (' . (int) $count . ')';
 						}
-						echo 'Rows found for chapters outside your configured list: ' . implode( ', ', $parts ) . '. Update "Included Chapters" above if this is unexpected.';
+						/* translators: %s: comma-separated list of chapter codes with row counts */
+						printf( esc_html__( 'Rows found for chapters outside your configured list: %s. Update "Included Chapters" above if this is unexpected.', 'flc-anniversaries' ), implode( ', ', $parts ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each part is escaped above.
 						?>
 					</td>
 				</tr>
 				<?php endif; ?>
 				<?php if ( ! empty( $summary['errors'] ) ) : ?>
 				<tr>
-					<td>Row errors</td>
+					<td><?php esc_html_e( 'Errors', 'flc-anniversaries' ); ?></td>
 					<td>
-						<?php echo count( $summary['errors'] ); ?> row(s) could not be parsed and were skipped:
+						<?php
+						/* translators: %d: number of errors */
+						echo esc_html( sprintf( __( '%d problem(s) were found:', 'flc-anniversaries' ), count( $summary['errors'] ) ) );
+						?>
 						<ul style="margin: 4px 0 0 20px; list-style: disc;">
 							<?php foreach ( $summary['errors'] as $message ) : ?>
 								<li><?php echo esc_html( $message ); ?></li>
@@ -293,7 +323,7 @@ class FLC_Anniversaries_Settings_Page {
 	}
 
 	public function add_settings_link( array $links ): array {
-		$settings_link = '<a href="' . esc_url( admin_url( 'options-general.php?page=flc-anniversaries' ) ) . '">Settings</a>';
+		$settings_link = '<a href="' . esc_url( admin_url( 'options-general.php?page=flc-anniversaries' ) ) . '">' . esc_html__( 'Settings', 'flc-anniversaries' ) . '</a>';
 		array_unshift( $links, $settings_link );
 		return $links;
 	}

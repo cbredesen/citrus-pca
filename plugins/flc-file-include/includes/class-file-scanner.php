@@ -22,8 +22,7 @@ class FLC_File_Include_File_Scanner {
 			if ( $file_info->isDot() || ! $file_info->isFile() ) {
 				continue;
 			}
-			$ext = strtolower( $file_info->getExtension() );
-			if ( ! in_array( $ext, array( 'html', 'htm' ), true ) ) {
+			if ( ! self::is_html_file( $file_info->getFilename() ) ) {
 				continue;
 			}
 			$files[] = array(
@@ -32,9 +31,17 @@ class FLC_File_Include_File_Scanner {
 			);
 		}
 
-		usort( $files, fn( $a, $b ) => $b['modified'] - $a['modified'] );
+		usort( $files, static fn( $a, $b ) => $b['modified'] <=> $a['modified'] );
 
 		return $files;
+	}
+
+	/**
+	 * Whether a filename or path has an .html/.htm extension (case-insensitive).
+	 */
+	public static function is_html_file( string $path ): bool {
+		$ext = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
+		return in_array( $ext, array( 'html', 'htm' ), true );
 	}
 
 	/**

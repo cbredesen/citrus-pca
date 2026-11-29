@@ -16,3 +16,8 @@ build/
 .claude/
 flc-anniversaries.zip
 flc-file-include.zip
+
+# PHP dev dependencies and test caches (run `composer install` to regenerate)
+vendor/
+.phpunit.result.cache
+.phpunit.cache/

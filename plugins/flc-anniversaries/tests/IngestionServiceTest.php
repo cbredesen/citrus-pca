@@ -8,12 +8,16 @@ use PHPUnit\Framework\TestCase;
  */
 class FakeAnniversariesDB implements FLC_Anniversaries_DB_Interface {
 	public bool $replace_all_called = false;
+	public bool $fail_writes        = false;
 	public array $stored             = [];
 
-	public function replace_all( array $members ): int {
+	public function replace_all( array $members ): bool {
 		$this->replace_all_called = true;
-		$this->stored             = $members;
-		return count( $members );
+		if ( $this->fail_writes ) {
+			return false; // Mirrors the real DB rolling back: stored data is untouched.
+		}
+		$this->stored = $members;
+		return true;
 	}
 
 	public function get_by_month( int $month ): array {
@@ -112,6 +116,20 @@ class IngestionServiceTest extends TestCase {
 
 		$this->assertFalse( $summary['applied'] );
 		$this->assertFalse( $db->replace_all_called );
+	}
+
+	public function test_a_failed_database_write_is_reported_and_not_applied(): void {
+		$path            = $this->copy_fixture( 'report-valid.csv' );
+		$db              = new FakeAnniversariesDB();
+		$db->stored      = [ [ 'first_name' => 'Existing', 'last_initial' => 'M', 'anniversary_date' => '2000-01-01' ] ];
+		$db->fail_writes = true;
+
+		$summary = ( new FLC_Anniversaries_Ingestion_Service( $db ) )->ingest( $path, [ 'FLC' ] );
+
+		$this->assertFalse( $summary['applied'] );
+		$this->assertArrayHasKey( 0, $summary['errors'] );
+		$this->assertCount( 1, $db->stored );
+		$this->assertFileDoesNotExist( $path );
 	}
 
 	public function test_ingest_of_missing_file_does_not_throw_and_reports_file_error(): void {

@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings page for WP File Include.
+ * Settings page for FLC File Include.
  * Accessible at Settings > File Include.
  */
 class FLC_File_Include_Settings_Page {
@@ -122,6 +122,11 @@ class FLC_File_Include_Settings_Page {
 				'<code>' . esc_html( self::DEFAULT_DIRECTORY ) . '</code>'
 			);
 			?>
+		</p>
+
+		<p class="description" style="margin-top: 10px;">
+			<strong><?php esc_html_e( 'Note:', 'flc-file-include' ); ?></strong>
+			<?php esc_html_e( 'Every .html/.htm file in this directory can be displayed by the block and opened directly by URL. Keep only files intended for public display here, and make sure only trusted administrators can write to it. Scripts, event handlers, and inline styles are stripped from included files.', 'flc-file-include' ); ?>
 		</p>
 		<?php
 	}

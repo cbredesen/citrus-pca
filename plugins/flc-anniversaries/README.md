@@ -4,6 +4,11 @@ A WordPress plugin that displays club member milestone anniversaries for the cur
 
 Membership data comes from a monthly roster report uploaded by an admin, not a file living on the server. Only three fields ever reach the database: first name, last initial, and anniversary date. Everything else in the uploaded report — last name, email, address, phone, etc. — is read only long enough to decide who's active and in-chapter, and is discarded the moment ingestion finishes.
 
+## Requirements
+
+- WordPress 6.3+
+- PHP 8.4+
+
 ## Installation
 
 1. Copy the plugin folder into `wp-content/plugins/`.
@@ -27,7 +32,7 @@ Upload the full CSV export from PCA National. On upload, the plugin:
 3. Replaces the entire anniversaries table with that set — so members who lapsed since the last upload disappear, and new members appear, automatically.
 4. Deletes the uploaded file.
 
-A bad or empty upload (e.g. wrong file, no matching active members) never wipes out the existing anniversary list — the table is only replaced once a non-empty set of active, in-chapter members has been parsed.
+A bad or empty upload (e.g. wrong file, no matching active members) never wipes out the existing anniversary list — the table is only replaced once a non-empty set of active, in-chapter members has been parsed, and the replacement is all-or-nothing (rolled back if any database write fails).
 
 The settings page shows a summary of the last upload: how many members were ingested, how many rows were skipped for being inactive or in another chapter, and any row-level parse errors (missing/invalid fields). These messages never include PII — only line numbers and the reason a row didn't parse.
 
@@ -46,12 +51,12 @@ Add the shortcode `[flc_anniversaries]` to any page or post where you want the a
 ```bash
 npm install          # install dependencies
 npm run build        # compile CSS to build/
-npm run start         # watch mode
+npm run start        # watch mode
 npm run lint:css     # lint stylesheet
 npm run plugin:zip   # build and create deployable zip
 
 composer install     # install PHP dev dependencies (PHPUnit)
-vendor/bin/phpunit    # run the PHP test suite
+npm test             # run the PHP test suite (vendor/bin/phpunit)
 ```
 
 ### Test fixtures

@@ -25,11 +25,11 @@ export default function Edit( { attributes, setAttributes } ) {
 								? __(
 										'Showing every anniversary this month.',
 										'flc-anniversaries'
-								  )
+									)
 								: __(
 										'Showing only milestone anniversaries (5, 10, 15…).',
 										'flc-anniversaries'
-								  )
+									)
 						}
 						checked={ !! showAllAnniversaries }
 						onChange={ ( value ) =>
@@ -47,11 +47,11 @@ export default function Edit( { attributes, setAttributes } ) {
 							? __(
 									'Displays every anniversary for a given month with prev/next navigation.',
 									'flc-anniversaries'
-							  )
+								)
 							: __(
 									'Displays milestone anniversaries for a given month with prev/next navigation.',
 									'flc-anniversaries'
-							  )
+								)
 					}
 				/>
 			</div>

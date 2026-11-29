@@ -19,10 +19,19 @@ npm run build       # Production build -> build/
 npm run start       # Watch mode for development
 npm run lint:js     # ESLint
 npm run lint:css    # Stylelint
+npm test            # PHPUnit (run `composer install` first)
 npm run plugin:zip  # Build and package plugin as a .zip (excludes dev files)
 ```
 
-`flc-anniversaries` is pure PHP — no build step required.
+Both plugins share the same layout: `includes/` for PHP classes, `src/` → `build/` for the block, `tests/` for PHPUnit (with fixtures under `tests/fixtures/` or `data/`), and `uninstall.php` to clean up options/tables. `vendor/` and `build/` are generated and not committed.
+
+## PHP Version
+
+Production runs PHP 8.4. Each plugin's header declares `Requires PHP: 8.4`, and `composer.json` requires `php >=8.4` and pins `config.platform.php` to the exact production version (currently `8.4.28`; a bare `8.4` would mean 8.4.0, which PHPUnit 13 rejects). Run tests with PHP 8.4 (`php --version`), and when production's PHP changes, update all three together.
+
+## Versioning
+
+Each plugin keeps its version in the plugin header, a `*_VERSION` constant in the main file (used for asset cache-busting), `src/block.json`, and `package.json`. Bump all of them together; use a patch (x.y.Z) bump for fixes.
 
 ## Deploying
 
