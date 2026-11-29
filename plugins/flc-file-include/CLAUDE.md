@@ -15,13 +15,15 @@ The plugin strips `<html>`, `<head>`, and `<body>` wrapper tags and injects only
 ```
 flc-file-include/
 ├── flc-file-include.php          # Main plugin file: version constant, directory getters, block + REST registration
-├── uninstall.php                 # Deletes the directory option on plugin deletion
+├── uninstall.php                 # Deletes the directory option and cached update data on plugin deletion
+├── CHANGELOG.md                  # One "## x.y.z" entry per release; becomes the GitHub release notes
 ├── src/                          # Block editor source (block.json, edit.js, save.js, index.js) -> build/
 ├── assets/frontend.css           # Scoped front-end styles for included content
 ├── includes/
 │   ├── class-file-scanner.php    # Lists .html/.htm files in the directory, newest first; REST callback
 │   ├── class-block-renderer.php  # render_callback: resolves path, extracts body, sanitizes
-│   └── class-settings-page.php   # Settings > File Include
+│   ├── class-settings-page.php   # Settings > File Include
+│   └── class-updater.php         # Updates from GitHub Releases (shared; see plugins/CLAUDE.md "Releasing")
 ├── tests/                        # PHPUnit tests; fixtures/ holds sample HTML (never deployed)
 └── build/                        # Compiled JS (generated, not committed)
 ```
@@ -41,7 +43,7 @@ flc-file-include/
 
 ## Versioning
 
-Bump the version in all of: plugin header, `FLC_FILE_INCLUDE_VERSION`, `src/block.json`, `package.json` (and the top of `package-lock.json`).
+Use `plugins/bin/bump-version.sh flc-file-include x.y.z`; it updates the plugin header, `FLC_FILE_INCLUDE_VERSION`, `src/block.json`, `package.json` and `package-lock.json`, and adds a `CHANGELOG.md` entry. Release by pushing a `flc-file-include-vx.y.z` tag (see `plugins/CLAUDE.md`).
 
 ## Commands
 

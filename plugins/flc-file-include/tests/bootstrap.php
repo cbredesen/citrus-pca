@@ -12,3 +12,4 @@ if ( ! function_exists( 'wp_basename' ) ) {
 
 require_once __DIR__ . '/../includes/class-file-scanner.php';
 require_once __DIR__ . '/../includes/class-block-renderer.php';
+require_once __DIR__ . '/../includes/class-updater.php';

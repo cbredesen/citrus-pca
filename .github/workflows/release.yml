@@ -1,0 +1,113 @@
+# Publishes a plugin release when a tag like "flc-anniversaries-v2.1.0" is
+# pushed: checks the version and changelog, lints, tests, builds the zip and
+# attaches it to a GitHub release, where the plugin's built-in updater
+# (includes/class-updater.php) finds it. See plugins/README.md.
+name: Release plugin
+
+on:
+  push:
+    tags: ['flc-*-v*']
+
+permissions:
+  contents: write # create the release and upload the zip
+
+concurrency:
+  group: release-${{ github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^(flc-[a-z0-9-]+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Tag '$TAG' must look like <plugin-slug>-v<x.y.z>, e.g. flc-anniversaries-v2.1.0"
+            exit 1
+          fi
+          slug="${BASH_REMATCH[1]}"
+          version="${BASH_REMATCH[2]}"
+          if [[ ! -f "plugins/$slug/$slug.php" ]]; then
+            echo "::error::No plugin at plugins/$slug/$slug.php"
+            exit 1
+          fi
+          name="$(sed -nE 's/^ \* Plugin Name: +(.+)$/\1/p' "plugins/$slug/$slug.php")"
+          {
+            echo "slug=$slug"
+            echo "version=$version"
+            echo "name=$name"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4' # Match production; see plugins/README.md.
+          tools: composer
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugins/${{ steps.tag.outputs.slug }}/package-lock.json
+
+      - name: Check versions and changelog
+        env:
+          SLUG: ${{ steps.tag.outputs.slug }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: plugins/bin/check-release.sh "$SLUG" "$VERSION"
+
+      - name: Install, lint and test
+        working-directory: plugins/${{ steps.tag.outputs.slug }}
+        run: |
+          composer install --no-interaction --no-progress
+          npm ci
+          npm run lint:js
+          npm run lint:css
+          npm test
+
+      - name: Build and verify zip
+        id: zip
+        env:
+          SLUG: ${{ steps.tag.outputs.slug }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          (cd "plugins/$SLUG" && npm run plugin:zip)
+          zip="$RUNNER_TEMP/$SLUG-$VERSION.zip"
+          mv "plugins/$SLUG.zip" "$zip"
+
+          # WordPress installs the update into the zip's top-level folder, so
+          # everything must live under "<slug>/".
+          if unzip -Z1 "$zip" | grep -v "^$SLUG/"; then
+            echo "::error::Zip contains files outside $SLUG/"
+            exit 1
+          fi
+          header_version="$(unzip -p "$zip" "$SLUG/$SLUG.php" | sed -nE 's/^ \* Version: +([^ ]+)$/\1/p')"
+          if [[ "$header_version" != "$VERSION" ]]; then
+            echo "::error::Zipped plugin header says $header_version, expected $VERSION"
+            exit 1
+          fi
+          echo "Zip contents:"; unzip -Z1 "$zip"
+          echo "path=$zip" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SLUG: ${{ steps.tag.outputs.slug }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          NAME: ${{ steps.tag.outputs.name }}
+          ZIP: ${{ steps.zip.outputs.path }}
+        run: |
+          plugins/bin/release-notes.sh "$SLUG" "$VERSION" > "$RUNNER_TEMP/notes.md"
+          # --latest=false: both plugins share this repo, so GitHub's single
+          # "latest release" badge would be meaningless. The updater picks
+          # the newest release per plugin from the tags instead.
+          gh release create "$TAG" "$ZIP" \
+            --verify-tag \
+            --title "$NAME $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --latest=false

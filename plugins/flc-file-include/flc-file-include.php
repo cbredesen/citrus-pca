@@ -1,25 +1,29 @@
 <?php
 /**
  * Plugin Name:       FLC File Include
- * Plugin URI:        https://github.com/cbredesen/flc-file-include
+ * Plugin URI:        https://github.com/cbredesen/citrus-pca/tree/main/plugins/flc-file-include
  * Description:       Gutenberg block to include an HTML file from a configured server-side directory.
- * Version:           1.1.1
+ * Version:           1.2.0
  * Requires at least: 6.3
  * Requires PHP:      8.4
  * Author:            cbredesen
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       flc-file-include
+ * Update URI:        https://github.com/cbredesen/citrus-pca/tree/main/plugins/flc-file-include
  */
 
 defined( 'ABSPATH' ) || exit;
 
 // Keep in sync with the header above, src/block.json, and package.json.
-const FLC_FILE_INCLUDE_VERSION = '1.1.1';
+const FLC_FILE_INCLUDE_VERSION = '1.2.0';
 
 require_once __DIR__ . '/includes/class-file-scanner.php';
 require_once __DIR__ . '/includes/class-block-renderer.php';
 require_once __DIR__ . '/includes/class-settings-page.php';
+require_once __DIR__ . '/includes/class-updater.php';
+
+( new FLC_File_Include_Updater( __FILE__, 'FLC File Include', FLC_FILE_INCLUDE_VERSION ) )->register();
 
 /**
  * Returns the configured directory, relative to the WordPress installation

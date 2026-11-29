@@ -19,6 +19,8 @@ Goals:
 - `utilities/` — standalone tooling that supports the site but is not itself a WordPress plugin. Each is self-contained with its own `CLAUDE.md`:
   - `utilities/mail-minder/` — containerized Node.js app for posting reminders tied to calendar events and MJML email template previews
 
+- `.github/workflows/` — CI (lint/test/build every plugin) and the tag-triggered plugin release workflow. See "Releasing" in `plugins/CLAUDE.md`.
+
 Planned but not yet present: `themes/`, `config/`, `tests/`, `scripts/`
 
 ## Pulling Production to Local

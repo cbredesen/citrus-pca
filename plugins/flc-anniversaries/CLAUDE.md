@@ -15,6 +15,7 @@ Pure PHP WordPress plugin — no Node.js build step for the PHP; a small `@wordp
 - `FLC_Anniversaries_DB` (`includes/class-db.php`) — `$wpdb`-backed storage for the `{$wpdb->prefix}flc_anniversary_members` table, created via `dbDelta` on activation. `FLC_Anniversaries_DB_Interface` exists so ingestion can be unit tested against a fake.
 - `FLC_Anniversaries_Ingestion_Service` (`includes/class-ingestion-service.php`) — orchestrates parse → replace-table, and unconditionally deletes the uploaded file afterward.
 - `FLC_Anniversaries_Settings_Page` (`includes/class-settings-page.php`) — admin UI: configured chapter list (plugin-level, not block-level) and the roster upload form; shows a summary of the last ingest (counts only, no PII).
+- `FLC_Anniversaries_Updater` (`includes/class-updater.php`) — updates the plugin from GitHub Releases. Shared verbatim (apart from the class name) with the other plugins; see "Releasing" in `plugins/CLAUDE.md`.
 - `FLC_Anniversaries_Block_Renderer` (`includes/class-block-renderer.php`) — WordPress-glue only; queries the DB for the requested month and renders via the milestone calculator. Not unit tested (mirrors `class-settings-page.php` in depending on WP globals).
 
 ## Key Requirements
@@ -41,4 +42,5 @@ Pure PHP WordPress plugin — no Node.js build step for the PHP; a small `@wordp
 - Use `add_shortcode()` to register the output; avoid `the_content` filters.
 - Enqueue CSS via `wp_enqueue_style()` hooked to `wp_enqueue_scripts`.
 - All user-facing strings use `__()`/`esc_html__()` with the `flc-anniversaries` text domain.
-- `uninstall.php` drops the table and deletes plugin options on plugin deletion (not deactivation).
+- `uninstall.php` drops the table and deletes plugin options and cached update data on plugin deletion (not deactivation).
+- Versioning: use `plugins/bin/bump-version.sh flc-anniversaries x.y.z`, fill in `CHANGELOG.md`, then push a `flc-anniversaries-vx.y.z` tag to release.

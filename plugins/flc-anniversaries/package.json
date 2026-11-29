@@ -1,6 +1,6 @@
 {
   "name": "flc-anniversaries",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "WordPress plugin to display club member anniversaries for the current month.",
   "scripts": {
     "build": "wp-scripts build",

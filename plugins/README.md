@@ -29,17 +29,29 @@ Production runs PHP 8.4. Each plugin's header declares `Requires PHP: 8.4`, and 
 
 ## Versioning
 
-Each plugin keeps its version in the plugin header, a `*_VERSION` constant in the main file (used for asset cache-busting), `src/block.json`, and `package.json`. Bump all of them together; use a patch (x.y.Z) bump for fixes.
+Each plugin keeps its version in the plugin header, a `*_VERSION` constant in the main file (used for asset cache-busting and the updater), `src/block.json`, `package.json` and `package-lock.json`. Change them with `plugins/bin/bump-version.sh <slug> <x.y.z>` rather than by hand. Use a patch (x.y.Z) bump for fixes and a minor (x.Y.0) bump for features.
 
-## Deploying
+## Releasing (how the site gets updates)
 
-Package a plugin for upload to WordPress via:
+Releases are built by GitHub Actions and published as **GitHub Releases** in this (public) repo. Each plugin has a built-in updater (`includes/class-updater.php`) that checks those releases, so new versions show up in WordPress under **Dashboard → Updates** and can auto-update. Nothing is listed on WordPress.org.
+
+To release a new version:
 
 ```bash
-npm run plugin:zip   # run from within the plugin directory
+plugins/bin/bump-version.sh flc-anniversaries 2.1.1   # sets the version everywhere, adds a CHANGELOG.md entry
+# fill in the new CHANGELOG.md entry; it becomes the release notes
+git commit -am "flc-anniversaries 2.1.1" && git push
+git tag flc-anniversaries-v2.1.1 && git push origin flc-anniversaries-v2.1.1
 ```
 
-This produces a `.zip` one level up from the plugin directory (i.e. directly in `plugins/`), excluding `node_modules`, `src`, and other dev-only files.
+Pushing the tag runs `.github/workflows/release.yml`. It checks that the tag, every version string, and the changelog agree (`plugins/bin/check-release.sh`), lints, tests, builds the zip, and creates the release `flc-anniversaries-v2.1.1` with `flc-anniversaries-2.1.1.zip` attached. If any check fails, nothing is published. Fix the problem, delete the tag (`git push --delete origin <tag>`), and tag again.
+
+- **Tags** are `<plugin-slug>-v<x.y.z>`. Each plugin's updater only looks at its own tags and takes the highest version, skipping drafts and pre-releases.
+- **The site** checks GitHub about twice a day, and the result is cached for 6 hours. Dashboard → Updates → "Check again" skips the cache. Auto-updates are turned on per plugin with the "Enable auto-updates" link on the Plugins screen.
+- **Old versions** stay downloadable from their GitHub releases. To roll back, download the older zip and upload it via Plugins → Add New → Upload Plugin, then choose "Replace current with uploaded".
+- **CI** (`.github/workflows/ci.yml`) runs the same checks on every push to `main` and on pull requests. It also fails if the plugins' copies of `class-updater.php` or `tests/UpdaterTest.php` differ (ignoring the class name), so edit all copies together.
+- **Adding a plugin:** copy `includes/class-updater.php` and `tests/UpdaterTest.php` from an existing plugin and rename the class. Add an `Update URI:` header and register the updater in the main file, add a `CHANGELOG.md`, and add the plugin to the matrix in `ci.yml`.
+- **Local zip:** `npm run plugin:zip` (from the plugin directory) still builds `plugins/<slug>.zip` for manual uploads and testing.
 
 ## WordPress Plugin Conventions
 

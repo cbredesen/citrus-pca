@@ -1,0 +1,77 @@
+# Lints, tests and builds every plugin on pushes to main and on pull requests.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/**', '.github/workflows/**']
+  pull_request:
+    paths: ['plugins/**', '.github/workflows/**']
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    name: ${{ matrix.plugin }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [flc-anniversaries, flc-file-include]
+    defaults:
+      run:
+        working-directory: plugins/${{ matrix.plugin }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4' # Match production; see plugins/README.md.
+          tools: composer
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugins/${{ matrix.plugin }}/package-lock.json
+
+      - name: Check versions and changelog
+        run: ../bin/check-release.sh "${{ matrix.plugin }}"
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --no-progress
+          npm ci
+
+      - name: Lint
+        run: |
+          npm run lint:js
+          npm run lint:css
+
+      - name: Test
+        run: npm test
+
+      - name: Build zip
+        run: npm run plugin:zip
+
+  updater-in-sync:
+    name: Updater copies identical
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare each plugin's updater and its tests (ignoring class names)
+        run: |
+          normalize() { sed -E 's/FLC_[A-Za-z_]+_Updater/FLC_Updater/g' "$1"; }
+          status=0
+          for file in includes/class-updater.php tests/UpdaterTest.php; do
+            reference=plugins/flc-anniversaries/$file
+            for copy in plugins/*/$file; do
+              if ! diff -u <(normalize "$reference") <(normalize "$copy"); then
+                echo "::error file=$copy::$copy differs from $reference; edit all copies together."
+                status=1
+              fi
+            done
+          done
+          exit $status

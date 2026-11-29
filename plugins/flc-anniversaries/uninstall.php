@@ -17,3 +17,4 @@ delete_option( 'flc_anniversaries_db_version' );
 delete_option( 'flc_anniversaries_chapters' );
 delete_option( 'flc_anniversaries_last_ingest' );
 delete_option( 'flc_anniversaries_csv_path' ); // legacy v1 option, if still present
+delete_site_transient( 'flc_anniversaries_update_release' );
